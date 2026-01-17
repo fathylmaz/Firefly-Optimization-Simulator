@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Firefly Optimizasyon Kokpiti</title>
+
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script
+      id="MathJax-script"
+      async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    ></script>
+
+    <style>
+      /* --- TAM EKRAN (NO-SCROLL) AYARLARI --- */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden; /* Kaydırmayı engelle */
+        background-color: #f0f2f5;
+        font-family: "Inter", sans-serif;
+      }
+
+      /* Ana Taşıyıcı: Dikey Esnek Kutu */
+      .main-container {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 15px;
+        box-sizing: border-box;
+      }
+
+      /* Navbar Sıkılaştırma */
+      .navbar-custom {
+        background: white;
+        border-radius: 12px;
+        padding: 10px 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        flex-shrink: 0; /* Küçülmesin */
+        margin-bottom: 10px;
+      }
+
+      /* Üst Bilgi Alanı (Formül + Kartlar) Sıkılaştırma */
+      .info-row {
+        flex-shrink: 0; /* Küçülmesin */
+        margin-bottom: 10px;
+      }
+
+      /* Grafik Alanı (Kalan Boşluğu Doldur) */
+      .content-row {
+        flex-grow: 1; /* Kalan tüm yeri kapla */
+        min-height: 0; /* İçerik taşarsa da sığdır */
+      }
+
+      /* Kart Yapısı */
+      .card-custom {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        height: 100%; /* Bulunduğu sütunu doldur */
+        display: flex;
+        flex-direction: column;
+        padding: 15px;
+      }
+
+      /* --- ÖZELLEŞTİRMELER --- */
+
+      /* 1. AYARLAR BUTONU (Daha Görünür) */
+      .btn-settings-prominent {
+        background: linear-gradient(
+          135deg,
+          #ff9966 0%,
+          #ff5e62 100%
+        ); /* Turuncu-Kırmızı */
+        color: white;
+        font-weight: 700;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(255, 94, 98, 0.4);
+        transition: all 0.3s ease;
+        animation: pulse-soft 2s infinite;
+      }
+      .btn-settings-prominent:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 94, 98, 0.6);
+        color: white;
+      }
+
+      /* 2. FORMÜL (Ortalı) */
+      .formula-box {
+        background: white;
+        border-radius: 12px;
+        padding: 10px;
+        text-align: center; /* Ortala */
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        border-bottom: 3px solid #764ba2;
+      }
+
+      /* KPI Kartları */
+      .kpi-mini {
+        background: white;
+        border-radius: 12px;
+        padding: 10px 15px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        border-left: 4px solid #ddd;
+      }
+      .kpi-blue {
+        border-color: #3b82f6;
+      }
+      .kpi-green {
+        border-color: #10b981;
+      }
+      .kpi-purple {
+        border-color: #8b5cf6;
+      }
+
+      /* Grafik Konteynerları (Height: 100% önemli) */
+      #graph-area {
+        flex-grow: 1;
+        width: 100%;
+        min-height: 0;
+        border-radius: 8px;
+      }
+      #convergence-area {
+        flex-grow: 1;
+        width: 100%;
+        min-height: 0;
+        border-radius: 8px;
+      }
+
+      /* Sidebar */
+      .offcanvas {
+        border-top-right-radius: 20px;
+        border-bottom-right-radius: 20px;
+      }
+      .input-info {
+        font-size: 0.75rem;
+        color: #6b7280;
+        display: block;
+        margin-top: 2px;
+      }
+
+      @keyframes pulse-soft {
+        0% {
+          box-shadow: 0 0 0 0 rgba(255, 94, 98, 0.4);
+        }
+        70% {
+          box-shadow: 0 0 0 10px rgba(255, 94, 98, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(255, 94, 98, 0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="main-container">
+      <div
+        class="navbar-custom d-flex justify-content-between align-items-center"
+      >
+        <div class="d-flex align-items-center">
+          <div
+            class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+            style="width: 40px; height: 40px"
+          >
+            <i class="fa-solid fa-firefly"></i>
+          </div>
+          <div>
+            <h5 class="mb-0 fw-bold text-dark">Firefly Optimizer</h5>
+            <small class="text-muted">Gerçek Zamanlı Simülasyon Kokpiti</small>
+          </div>
+        </div>
+
+        <button
+          class="btn btn-settings-prominent"
+          type="button"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#settingsSidebar"
+        >
+          <i class="fa-solid fa-sliders me-2"></i> AYARLAR VE PARAMETRELER
+        </button>
+      </div>
+
+      <div class="row info-row g-3">
+        <div class="col-lg-5 col-md-12">
+          <div class="formula-box">
+            <span class="text-muted small text-uppercase fw-bold mb-1"
+              >Hareket Denklemi</span
+            >
+            <div style="font-size: 1.1rem">
+              $$x_i^{t+1} = x_i^t + \beta_0 e^{-\gamma r_{ij}^2} (x_j^t - x_i^t)
+              + \alpha (rand - 0.5)$$
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7 col-md-12">
+          <div class="row g-3 h-100">
+            <div class="col-4">
+              <div class="kpi-mini kpi-blue">
+                <div>
+                  <small class="text-muted d-block">Durum</small
+                  ><strong id="iter-badge" class="fs-5">Hazır</strong>
+                </div>
+                <i class="fa-solid fa-rotate text-primary opacity-50 fa-lg"></i>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="kpi-mini kpi-purple">
+                <div>
+                  <small class="text-muted d-block">Min. Maliyet</small
+                  ><strong id="best-val" class="text-primary fs-5">-</strong>
+                </div>
+                <i
+                  class="fa-solid fa-chart-line text-primary opacity-50 fa-lg"
+                ></i>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="kpi-mini kpi-green">
+                <div>
+                  <small class="text-muted d-block">En İyi Konum</small
+                  ><strong id="best-loc" class="fs-6">-</strong>
+                </div>
+                <i
+                  class="fa-solid fa-location-dot text-success opacity-50 fa-lg"
+                ></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row content-row g-3">
+        <div class="col-lg-8 h-100">
+          <div class="card-custom">
+            <div
+              class="d-flex justify-content-between align-items-center mb-2"
+              style="flex-shrink: 0"
+            >
+              <h6 class="fw-bold m-0">
+                <i class="fa-solid fa-globe me-2 text-primary"></i>Arama Sahası
+              </h6>
+              <div class="d-flex gap-2">
+                <select
+                  id="func_name"
+                  class="form-select form-select-sm bg-light fw-bold border-0"
+                  onchange="onSettingsChange('func')"
+                >
+                  <option value="sphere">Sphere (Kolay)</option>
+                  <option value="rastrigin" selected>Rastrigin (Zor)</option>
+                  <option value="ackley">Ackley (Çok Zor)</option>
+                </select>
+                <select
+                  id="view_mode"
+                  class="form-select form-select-sm bg-light fw-bold border-0"
+                  onchange="onSettingsChange('view')"
+                >
+                  <option value="2d">🗺️ 2D Harita</option>
+                  <option value="3d" selected>🧊 3D Yüzey</option>
+                </select>
+              </div>
+            </div>
+            <div id="graph-area"></div>
+          </div>
+        </div>
+
+        <div class="col-lg-4 h-100">
+          <div class="card-custom">
+            <h6 class="fw-bold mb-2" style="flex-shrink: 0">
+              <i class="fa-solid fa-arrow-trend-down me-2 text-success"></i
+              >Yakınsama
+            </h6>
+            <div id="convergence-area"></div>
+
+            <div
+              class="mt-3 p-2 bg-light rounded text-muted"
+              style="font-size: 0.75rem; flex-shrink: 0"
+            >
+              <i class="fa-solid fa-lightbulb text-warning me-1"></i>
+              <strong>İpucu:</strong> Çizgi ne kadar dik inerse algoritma o
+              kadar hızlıdır. Yatay düz çizgi, algoritmanın bir noktaya
+              sıkıştığını gösterir.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="offcanvas offcanvas-start"
+      tabindex="-1"
+      id="settingsSidebar"
+      aria-labelledby="settingsLabel"
+    >
+      <div class="offcanvas-header bg-light">
+        <h5 class="offcanvas-title fw-bold text-primary" id="settingsLabel">
+          <i class="fa-solid fa-sliders me-2"></i>Parametreler
+        </h5>
+        <button
+          type="button"
+          class="btn-close text-reset"
+          data-bs-dismiss="offcanvas"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="offcanvas-body">
+        <div class="mb-3">
+          <label class="form-label fw-bold">Popülasyon (N)</label>
+          <input type="number" id="pop_size" class="form-control" value="50" />
+          <span class="input-info"
+            >Böcek sayısı. Yüksek sayı = Daha iyi çözüm ama yavaş hız.</span
+          >
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">Max İterasyon</label>
+          <input type="number" id="max_iter" class="form-control" value="100" />
+          <span class="input-info">Simülasyon uzunluğu.</span>
+        </div>
+
+        <hr class="my-3" />
+
+        <div class="mb-3">
+          <label class="form-label fw-bold"
+            >Alpha (\(\alpha\)) - Rastgelelik</label
+          >
+          <input
+            type="number"
+            step="0.1"
+            id="alpha"
+            class="form-control"
+            value="0.5"
+          />
+          <span class="input-info"
+            >Yüksekse böcekler çok dağılır (Keşif). Düşükse hemen
+            toplanırlar.</span
+          >
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold"
+            >Beta0 (\(\beta_0\)) - Çekicilik</label
+          >
+          <input
+            type="number"
+            step="0.1"
+            id="beta0"
+            class="form-control"
+            value="1.0"
+          />
+          <span class="input-info"
+            >Çekicilik kuvveti. Genelde 1.0 idealdir.</span
+          >
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold"
+            >Gamma (\(\gamma\)) - Işık Emilimi</label
+          >
+          <input
+            type="number"
+            step="0.1"
+            id="gamma"
+            class="form-control"
+            value="1.0"
+          />
+          <span class="input-info"
+            >Ortamın sisliliği. Yüksekse sadece yakındakini görürler.</span
+          >
+        </div>
+
+        <div class="d-grid mt-4">
+          <button
+            onclick="startSimulation()"
+            id="start-btn"
+            class="btn btn-primary btn-lg fw-bold"
+            data-bs-dismiss="offcanvas"
+          >
+            <i class="fa-solid fa-play me-2"></i> BAŞLAT
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      // GLOBAL DEĞİŞKENLER
+      let globalLandscapeData = null;
+      let globalHistory = null;
+      let isSimulating = false;
+
+      window.onload = function () {
+        initConvergenceGraph();
+        fetchLandscapeData();
+        // Pencere boyutu değişirse grafikleri yeniden boyutlandır (Responsive)
+        window.addEventListener("resize", function () {
+          Plotly.Plots.resize("graph-area");
+          Plotly.Plots.resize("convergence-area");
+        });
+      };
+
+      function initConvergenceGraph() {
+        Plotly.newPlot(
+          "convergence-area",
+          [
+            {
+              x: [],
+              y: [],
+              type: "scatter",
+              mode: "lines",
+              line: { color: "#8b5cf6", width: 2 },
+            },
+          ],
+          {
+            margin: { t: 10, b: 30, l: 40, r: 10 },
+            xaxis: { title: "İterasyon", showgrid: false },
+            yaxis: { title: "Maliyet", showgrid: true, gridcolor: "#f3f4f6" },
+            paper_bgcolor: "rgba(0,0,0,0)",
+            plot_bgcolor: "rgba(0,0,0,0)",
+            autosize: true,
+          },
+          { displayModeBar: false },
+        );
+      }
+
+      async function fetchLandscapeData() {
+        const funcName = document.getElementById("func_name").value;
+        try {
+          const response = await fetch("/get_landscape", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ func_name: funcName }),
+          });
+          globalLandscapeData = await response.json();
+          renderScene();
+        } catch (error) {
+          console.error("Veri hatası:", error);
+        }
+      }
+
+      function renderScene() {
+        if (!globalLandscapeData) return;
+        const viewMode = document.getElementById("view_mode").value;
+        const funcName = document.getElementById("func_name").value;
+        let trace1, trace2, layout;
+
+        if (viewMode === "3d") {
+          trace1 = {
+            z: globalLandscapeData.z,
+            x: globalLandscapeData.x,
+            y: globalLandscapeData.y,
+            type: "surface",
+            colorscale: "Viridis",
+            opacity: 0.65,
+            showscale: false,
+          };
+        } else {
+          trace1 = {
+            z: globalLandscapeData.z,
+            x: globalLandscapeData.x,
+            y: globalLandscapeData.y,
+            type: "contour",
+            colorscale: "Viridis",
+            contours: { coloring: "heatmap" },
+            showscale: false,
+          };
+        }
+
+        let currentPoints = { x: [], y: [], z: [] };
+        if (globalHistory && globalHistory.length > 0) {
+          const lastFrame = globalHistory[globalHistory.length - 1];
+          currentPoints.x = lastFrame.map((p) => p[0]);
+          currentPoints.y = lastFrame.map((p) => p[1]);
+          currentPoints.z = lastFrame.map((p) => p[2]);
+        }
+
+        if (viewMode === "3d") {
+          trace2 = {
+            x: currentPoints.x,
+            y: currentPoints.y,
+            z: currentPoints.z.map((z) => z + 2),
+            mode: "markers",
+            type: "scatter3d",
+            marker: {
+              color: "#fbbf24",
+              size: 5,
+              line: { color: "black", width: 0.5 },
+            },
+          };
+          layout = {
+            scene: {
+              xaxis: { range: globalLandscapeData.range, title: "" },
+              yaxis: { range: globalLandscapeData.range, title: "" },
+              zaxis: { title: "" },
+              camera: { eye: { x: 1.4, y: 1.4, z: 1.3 } },
+            },
+            margin: { l: 0, r: 0, b: 0, t: 0 },
+            showlegend: false,
+            paper_bgcolor: "rgba(0,0,0,0)",
+            autosize: true,
+          };
+        } else {
+          trace2 = {
+            x: currentPoints.x,
+            y: currentPoints.y,
+            mode: "markers",
+            type: "scatter",
+            marker: {
+              color: "#ef4444",
+              size: 9,
+              line: { color: "white", width: 1.5 },
+            },
+          };
+          layout = {
+            xaxis: { range: globalLandscapeData.range },
+            yaxis: { range: globalLandscapeData.range },
+            margin: { l: 30, r: 10, b: 30, t: 10 },
+            showlegend: false,
+            autosize: true,
+          };
+        }
+
+        Plotly.react("graph-area", [trace1, trace2], layout);
+      }
+
+      function onSettingsChange(type) {
+        if (type === "func") {
+          globalHistory = null;
+          document.getElementById("best-val").innerText = "-";
+          document.getElementById("best-loc").innerText = "-";
+          document.getElementById("iter-badge").innerText = "Hazır";
+          fetchLandscapeData();
+        } else if (type === "view") {
+          renderScene();
+        }
+      }
+
+      async function startSimulation() {
+        const btn = document.getElementById("start-btn");
+        btn.disabled = true;
+        btn.innerHTML =
+          '<i class="fa-solid fa-spinner fa-spin me-2"></i> Hesaplıyor...';
+        isSimulating = true;
+
+        const params = {
+          func_name: document.getElementById("func_name").value,
+          pop_size: document.getElementById("pop_size").value,
+          max_iter: document.getElementById("max_iter").value,
+          alpha: document.getElementById("alpha").value,
+          beta0: document.getElementById("beta0").value,
+          gamma: document.getElementById("gamma").value,
+        };
+
+        const response = await fetch("/run_algorithm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(params),
+        });
+        const data = await response.json();
+        globalHistory = data.history;
+
+        btn.innerHTML = '<i class="fa-solid fa-check me-2"></i> Başladı';
+        animate(
+          data.history,
+          data.convergence,
+          params.max_iter,
+          data.best_value,
+          data.best_solution,
+        );
+      }
+
+      function animate(history, convergence, maxIter, bestVal, bestSol) {
+        let frameIndex = 0;
+        const graphDiv = document.getElementById("graph-area");
+
+        function nextFrame() {
+          if (frameIndex >= history.length) {
+            document.getElementById("start-btn").disabled = false;
+            document.getElementById("start-btn").innerHTML =
+              '<i class="fa-solid fa-play me-2"></i> TEKRAR BAŞLAT';
+
+            document.getElementById("iter-badge").innerText = "Tamamlandı";
+            document.getElementById("best-val").innerText = bestVal.toFixed(5);
+            document.getElementById("best-loc").innerText =
+              `[${bestSol[0].toFixed(2)}, ${bestSol[1].toFixed(2)}]`;
+
+            isSimulating = false;
+            return;
+          }
+
+          if (!isSimulating) return;
+
+          document.getElementById("iter-badge").innerText =
+            `Iter: ${frameIndex}`;
+          document.getElementById("best-val").innerText =
+            convergence[frameIndex].toFixed(4);
+
+          const currentPop = history[frameIndex];
+          const viewMode = document.getElementById("view_mode").value;
+
+          if (!graphDiv.data || !graphDiv.data[0]) return;
+          const backgroundTrace = graphDiv.data[0];
+          const currentLayout = graphDiv.layout;
+
+          let pointsTrace;
+          if (viewMode === "3d") {
+            pointsTrace = {
+              x: currentPop.map((p) => p[0]),
+              y: currentPop.map((p) => p[1]),
+              z: currentPop.map((p) => p[2] + 2),
+              mode: "markers",
+              type: "scatter3d",
+              marker: {
+                color: "#fbbf24",
+                size: 5,
+                line: { color: "black", width: 0.5 },
+              },
+            };
+          } else {
+            pointsTrace = {
+              x: currentPop.map((p) => p[0]),
+              y: currentPop.map((p) => p[1]),
+              mode: "markers",
+              type: "scatter",
+              marker: {
+                color: "#ef4444",
+                size: 9,
+                line: { color: "white", width: 1.5 },
+              },
+            };
+          }
+
+          Plotly.react(
+            "graph-area",
+            [backgroundTrace, pointsTrace],
+            currentLayout,
+          );
+
+          Plotly.restyle("convergence-area", {
+            x: [Array.from({ length: frameIndex + 1 }, (_, i) => i)],
+            y: [convergence.slice(0, frameIndex + 1)],
+          });
+
+          frameIndex++;
+          requestAnimationFrame(nextFrame);
+        }
+        nextFrame();
+      }
+    </script>
+  </body>
+</html>
